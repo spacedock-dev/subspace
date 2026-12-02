@@ -16,7 +16,7 @@ the origin must match the link. Use the same device state throughout.
 
 ## Check the client and choose the review
 
-This skill is Subspace release `0.18.0-beta.1`.
+This skill is Subspace release `0.18.0-beta.2`.
 
 Look up the full program name on PATH. If missing, give the install guidance
 below and stop. Before the first relay operation, including dry runs, run
@@ -171,11 +171,14 @@ the agent's product name.
 
 Explain why you're starting required pairing. Keep one background process
 and its output available for at least 15 minutes without restarting it.
-On `→ send to`, send just the link and instructions to sign in to the
-declared account and press Start. Only when the live client prints
-`→ code:` after Start, send the code once in a separate message in the same
-conversation. Tell the person to use the printed code-entry page and press
-Allow. This is the only pairing code you may relay. Take pairing addresses
+On `→ send to` followed by `→ code:`, send the link and that code together
+in one message, and tell the person to sign in to the declared account, check
+that the code matches, and press Pair. Relay exactly the printed `→ send to`
+and `→ code:` pair, never a code or link from any other source. When the client
+prints `→ send to` alone, send just the link and instructions to press Start,
+and only when it prints `→ code:` after Start send the code once in a separate
+message and tell the person to use the printed code-entry page and press Allow.
+This is the only pairing code you may relay. Take pairing addresses
 and codes only from the live client, and keep credentials, callback URLs
 and raw pairing output out of replies and logs.
 
