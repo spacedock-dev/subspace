@@ -16,7 +16,7 @@ the origin must match the link. Use the same device state throughout.
 
 ## Check the client and choose the review
 
-This skill is Subspace release `0.18.0-beta.2`.
+This skill is Subspace release `0.18.0-beta.3`.
 
 Look up the full program name on PATH. If missing, give the install guidance
 below and stop. Before the first relay operation, including dry runs, run
@@ -50,8 +50,11 @@ Share only when asked. One main Markdown file is the default. Add supporting
 files to the same review when the person names them or they are needed for
 the same question. Files that need separate decisions get separate reviews.
 The whole review has a 1 MB limit.
-The normal path asks for a web decision. Treat an explicit request for
-comments only as a share without a decision wait.
+A plain share, such as "share plan.md with my team", hands over the link
+for comments: publish without a device read or decision wait. Ask for a web
+decision only when the person asks for one, such as a sign-off, an approval
+or a decision on the web. Treat an explicit request for comments only as a
+plain share.
 
 For supporting files, check the option before publish or revise. Exit 0
 allows attachments. Otherwise show the update and ask whether to proceed
@@ -62,7 +65,9 @@ with the main file alone.
 ```sh
 subspace-relay-client --supports relay-publish-attach-v1
 subspace-relay-client publish --help
+subspace-relay-client publish <file> --review-handoff --dry-run
 subspace-relay-client publish <file> --question <question> --review-handoff --dry-run
+subspace-relay-client publish <file> --attach <supporting-file> --attach <other-supporting-file> --review-handoff --dry-run
 subspace-relay-client publish <file> --attach <supporting-file> --attach <other-supporting-file> --question <question> --review-handoff --dry-run
 ```
 
@@ -72,11 +77,16 @@ tool or curl.
 
 - A document you wrote in this task: revise it to use only what the list says Review shows, then publish.
 - A file the user supplied: do not edit it. Identify unsupported content and ask whether to share as is or change it.
-- A `revise` round: check only the passages you are changing, and add no edit the owner did not ask for.
+- A `revise` round: check only the parts you are changing, and add no edit the owner did not ask for.
 - If the list cannot be read, tell the user it was unreachable. Use plain Markdown in your own documents.
 
-Write the question in the person's language. Make it short and concrete,
-and use it throughout the topic. It is also the page title.
+The page title is the question you pass, otherwise the main file's first
+first-level heading. Pass `--question` only when the person's words carry a
+question for reviewers. Write the question in the person's language, short
+and concrete, about the document's content, and use it throughout the topic.
+Never make it about sharing, uploading or approving the share. Otherwise
+omit `--question`, for a decision too. If the main file has no first-level
+heading, pass its file name as the question so the title names the document.
 
 ### Relay the client’s messages
 
@@ -108,8 +118,8 @@ authorizes only the edit and upload it requests.
 
 After the upload disclosure and authorization, run the device read before
 publishing for a web decision. An explicit request to inspect pairing uses
-the same read. A request for comments only goes
-through the upload disclosure without a device read. Use the upload's own
+the same read. A plain share goes through the upload
+disclosure without a device read. Use the upload's own
 pairing result when handing it over.
 
 ```sh
@@ -146,7 +156,7 @@ follow-up or decision wait.
 |---|---|---|
 | Core capabilities and version | Supported and version accepted | Preflight the files and obtain authorization to upload. |
 | Core capabilities and version | Missing support or unanswered mismatch | Give upgrade guidance or ask the version question and stop. |
-| Authorized share | Comments only | Publish after the upload disclosure, without a device read or decision wait. |
+| Authorized share | Plain share, no decision requested | Publish after the upload disclosure, without a device read or decision wait. |
 | Authorized decision share | Device bound, or binding read failed for a reason other than missing state | Publish. A failed read leaves the decision wait on hold until binding is confirmed. |
 | Authorized decision share or explicit pairing request | Device unpaired, fresh state, or pairing requested | Check the browser-started capability. |
 | Pairing requested | Client supports browser-started pairing | `pair --for` |
@@ -157,7 +167,7 @@ follow-up or decision wait.
 | Pairing result | Failed, pending or still unknown | Hold the pending upload. |
 | Successful publish | Any pairing state | Relay the share block. |
 | Decision wait | Link handed over, paired, a decision requested, and the host can wait | Preview and relay the decision block, then wait for the accepted Briefing. |
-| Decision wait | Unpaired, comments only, opted out or host cannot wait | Give the next step without starting a listener. |
+| Decision wait | Unpaired, plain share, opted out or host cannot wait | Give the next step without starting a listener. |
 | Verified owner decision | Approve, Revise or Hold | Start the stated step, revise the same share, or stop, respectively. Use the host question tool for any remaining required answer. |
 | Other wait exit | Comment, refusal, timeout, closed or superseded | Follow the corresponding exit step below. |
 
@@ -224,16 +234,20 @@ Use the same question and supporting-file set as in the relayed, authorized
 upload preview.
 
 ```sh
+subspace-relay-client publish <file> --review-handoff
+subspace-relay-client publish <file> --review-handoff --open
 subspace-relay-client publish <file> --question <question> --review-handoff
 subspace-relay-client publish <file> --question <question> --review-handoff --open
+subspace-relay-client publish <file> --attach <supporting-file> --attach <other-supporting-file> --review-handoff
 subspace-relay-client publish <file> --attach <supporting-file> --attach <other-supporting-file> --question <question> --review-handoff
 subspace-relay-client publish <file> --attach <supporting-file> --attach <other-supporting-file> --question <question> --review-handoff --open
 ```
 
 Keep the actual `briefing:`, `version:` and `share-url:` from the accepted
-publish. Relay the share block first. Follow its pairing instruction when
-asked or needed. Start a wait only for a requested decision with confirmed
-pairing and a supported runtime.
+publish. Relay the share block first. For a plain share, stop there: do not pair,
+preview or start a decision wait unless the person then asks for a decision.
+Follow its pairing instruction when asked or needed. Start a wait only for a
+requested decision with confirmed pairing and a supported runtime.
 
 ## Ask for a decision and handle the result
 
@@ -285,7 +299,7 @@ foreground template with that same pin.
 | 3 | Say time ran out and the review remains open until its expiry. Offer “wait again” or “check my decision”. Explain how to sign in, or if unpaired, say “pair” here and reload after pairing. Read feedback once. |
 | 4 | Say the link closed before a decision. Read feedback once. Republish only if asked. |
 | 5 | Report the waited id and latest id/version. Keep local edits and pause; fetch only as explicit recovery (below). |
-| 6 | Preview and relay the decision block, restart the same pinned wait, then report the new comment Results, distinguishing owner and other reviewers, each body, quoted passage if available and target document. Ask whether to apply them. If authorized, stop your restarted wait before editing and revising. |
+| 6 | Preview and relay the decision block, restart the same pinned wait, then report the new comment Results, distinguishing owner and other reviewers, each body, the quoted text (`quoting`) if available and target document. Ask whether to apply them. If authorized, stop your restarted wait before editing and revising. |
 | Other, including 2 | Say you are not waiting. Explain the diagnostic (summarize any hint), say when the link expires and offer a foreground check after the decision. Unsupported flags require an update; keep the pin. |
 
 On a failed feedback read after 3 or 4, report the wait result alone. A
