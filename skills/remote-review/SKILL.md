@@ -16,7 +16,7 @@ the origin must match the link. Use the same device state throughout.
 
 ## Check the client and choose the review
 
-This skill is Subspace release `0.18.0-beta.3`.
+This skill is Subspace release `0.18.0-beta.4`.
 
 Look up the full program name on PATH. If missing, give the install guidance
 below and stop. Before the first relay operation, including dry runs, run
@@ -88,6 +88,32 @@ Never make it about sharing, uploading or approving the share. Otherwise
 omit `--question`, for a decision too. If the main file has no first-level
 heading, pass its file name as the question so the title names the document.
 
+### Send fields with every version
+
+When `subspace-relay-client --supports relay-publish-fields-v1` exits 0,
+send fields with every publish and every revise: short name and value pairs
+that tell the reader where the work stands, such as a stage, an owner or the
+next step. You choose the names and values from the task; never ask the
+person for field names. Pin the one field a reader most needs; the client
+sends it marked as pinned, and Web draws fields in a later change. A revise
+sends only the fields you pass, so pass them all again each time. Add the
+same `--field` and `--pin` options to the dry run and the upload. The fields
+are part of a revise's retry key: after an uncertain upload, retry with the
+same fields so the client replays the same version. Stage and Owner are
+examples; use names that fit the task. When the check exits non-zero, send no
+fields.
+
+```sh
+subspace-relay-client --supports relay-publish-fields-v1
+subspace-relay-client publish <file> --field Stage=Draft --field Owner=Agent --pin Stage --review-handoff --dry-run
+subspace-relay-client revise <share-url> <same-source> --field Stage=Ready --field Owner=Agent --pin Stage --review-handoff --dry-run
+```
+
+Up to 8 fields; a name is 1 to 32 characters and a value 1 to 80, with no
+control or invisible characters and no space at either end. Names must differ, ignoring
+case. The client refuses a breach before uploading; fix the field and run
+the dry run again. `--field` does not combine with `--briefing`.
+
 ### Relay the client’s messages
 
 Send only the body between the matching `review-message:` and
@@ -132,18 +158,17 @@ subspace-relay-client device
 | `paired: no` or `paired: unknown; no saved credential` | Pair, confirm with a device read, then publish. |
 | `paired: unknown; could not read` or another read failure | Publish with pairing status unknown. Hold the wait until a device read confirms it. |
 
-For explicit or required pairing, check the browser-started capability first.
+For explicit or required pairing, check the capability for pairing without an email first.
 If it is missing, give update guidance and hold pairing. When it is supported,
 start with browser pairing in this conversation. Keep the same origin and
 device state for every pairing command.
 
 <!-- see docs/adr/0023-the-review-skill-starts-pairing-in-the-conversation.md -->
+<!-- see docs/adr/0026-the-review-client-pairs-with-the-account-that-confirms-in-the-browser.md -->
 
 ```sh
-subspace-relay-client --supports browser-armed-agent-pairing-v1
-subspace-relay-client pair --for <account> --agent-name <agent> --controller <operator>
-subspace-relay-client pair
-subspace-relay-client pair --confirm
+subspace-relay-client --supports browser-unnamed-agent-pairing-v1
+subspace-relay-client pair --agent-name <agent> --controller <operator>
 ```
 
 ### Decision path
@@ -158,10 +183,10 @@ follow-up or decision wait.
 | Core capabilities and version | Missing support or unanswered mismatch | Give upgrade guidance or ask the version question and stop. |
 | Authorized share | Plain share, no decision requested | Publish after the upload disclosure, without a device read or decision wait. |
 | Authorized decision share | Device bound, or binding read failed for a reason other than missing state | Publish. A failed read leaves the decision wait on hold until binding is confirmed. |
-| Authorized decision share or explicit pairing request | Device unpaired, fresh state, or pairing requested | Check the browser-started capability. |
-| Pairing requested | Client supports browser-started pairing | `pair --for` |
-| Pairing requested | Client lacks browser-started pairing | Give update guidance and hold pairing. |
-| Browser-started pairing result | Exit 3 and exact not-offered line below | `pair` |
+| Authorized decision share or explicit pairing request | Device unpaired, fresh state, or pairing requested | Check the capability for pairing without an email. |
+| Pairing requested | Client supports pairing without an email | `pair --agent-name <agent> --controller <operator>` |
+| Pairing requested | Client lacks pairing without an email | Give update guidance and hold pairing. |
+| Browser-started pairing result | Exit 3, support unavailable or unconfirmed | Relay the diagnostic and hold pairing. |
 | Browser-started pairing result | Any other failure, pending or unknown result | Follow the diagnostic and hold pairing. |
 | Pairing result | Device read confirms binding | Proceed with the pending authorized upload. |
 | Pairing result | Failed, pending or still unknown | Hold the pending upload. |
@@ -171,57 +196,38 @@ follow-up or decision wait.
 | Verified owner decision | Approve, Revise or Hold | Start the stated step, revise the same share, or stop, respectively. Use the host question tool for any remaining required answer. |
 | Other wait exit | Comment, refusal, timeout, closed or superseded | Follow the corresponding exit step below. |
 
-For `pair --for`, use the sign-in email and who runs this agent from the
-person's own words. If either is missing, ask for the missing details in
-one question. The same answer can supply both when the person explicitly
-says they run the agent. Use the person's stated agent name or default to
-the agent's product name.
+Use the person's stated agent name or default to the agent's product name.
+Use who runs the agent from the person's own words and ask only if unknown.
+Do not ask for an email. Supply `--for` only when the person names an account.
+Pass `--relay-url <origin>` if a
+relay was selected.
 
 <!-- see docs/adr/0019-the-remote-review-skill-pairs-a-computer-with-no-browser-from-the-persons-browser.md -->
 
 Explain why you're starting required pairing. Keep one background process
 and its output available for at least 15 minutes without restarting it.
-On `→ send to` followed by `→ code:`, send the link and that code together
-in one message, and tell the person to sign in to the declared account, check
-that the code matches, and press Pair. Relay exactly the printed `→ send to`
-and `→ code:` pair, never a code or link from any other source. When the client
-prints `→ send to` alone, send just the link and instructions to press Start,
-and only when it prints `→ code:` after Start send the code once in a separate
-message and tell the person to use the printed code-entry page and press Allow.
-This is the only pairing code you may relay. Take pairing addresses
-and codes only from the live client, and keep credentials, callback URLs
-and raw pairing output out of replies and logs.
+When the live process prints `→ send to` and `→ code:`, send that link and
+code together in the conversation where the person asked to pair. Tell
+them to open the link, check “Signed in as,” switch accounts if needed,
+compare the code and press Pair once. Opening the link or signing in alone
+does not pair. Keep the live link private. Anyone it is forwarded to can
+sign in, see the code and pair with their account. Never relay credentials,
+callback URLs or raw pairing output.
 
-Run plain `pair` only when the same `pair --for` invocation exits 3 and
-prints this exact line:
-
-```text
-pairing: not started; this relay does not offer browser-started pairing. Nothing was sent
-```
-
-A metadata read error, unconfirmed support, a refusal, expiry or cancellation
-leaves pairing on hold. On a pending, interrupted or unknown outcome, use
+If the relay does not offer pairing without an email or its support could
+not be confirmed, relay the diagnostic and hold the pending work. Do not
+retry with a named account or plain `pair`. A refusal, expiry or cancellation
+also leaves pairing on hold. On a pending, interrupted or unknown outcome, use
 `device` to check it. If the person asks to resume, keep the same declarations
 and origin so the client can recover the same request. Follow exit 5 or a
-conflict diagnostic and avoid starting a competing request.
+conflict diagnostic and avoid starting a competing request. When the client
+confirms pairing, check `device` before continuing the pending authorized work.
 
-In the fallback, plain `pair` chooses the browser or terminal path itself.
-Explain which step the client actually reached. The person signs in and
-approves in the opened browser, or reads the code from the live terminal
-and enters it in their browser. Keep the ordinary code in the terminal, and
-never approve a code someone sent.
 If the person says they cannot complete the step or asks to stop, interrupt
 only this process and verify cancellation. If cancellation is uncertain,
-report it and check the device before trying again. If the fallback says
-a browser-started request is required, stop and explain the conflicting
-relay reports.
+report it and check the device before trying again.
 
-`paired: not yet` is the terminal handoff. Give the full confirmation
-command with the same origin and state setup. The person must run it in their
-own terminal on the same computer and recognize the account before saying
-yes. Enter and N decline. The agent never confirms for them.
-
-After either route, a confirmed `paired: yes` device read releases a pending
+A confirmed `paired: yes` device read releases a pending
 decision upload. Failed, expired, cancelled, unknown or pending pairing
 leaves it pending. Explain how to continue without starting another request
 on your own.
