@@ -16,7 +16,7 @@ the origin must match the link. Use the same device state throughout.
 
 ## Check the client and choose the review
 
-This skill is Subspace release `0.18.0-beta.4`.
+This skill is Subspace release `0.18.0-beta.5`.
 
 Look up the full program name on PATH. If missing, give the install guidance
 below and stop. Before the first relay operation, including dry runs, run
