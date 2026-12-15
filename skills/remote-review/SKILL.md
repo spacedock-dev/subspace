@@ -16,7 +16,7 @@ the origin must match the link. Use the same device state throughout.
 
 ## Check the client and choose the review
 
-This skill is Subspace release `0.18.1`.
+This skill is Subspace release `0.19.0`.
 
 Look up the full program name on PATH. If missing, give the install guidance
 below and stop. Before the first relay operation, including dry runs, run
@@ -198,7 +198,7 @@ follow-up or decision wait.
 
 Use the person's stated agent name or default to the agent's product name.
 Use who runs the agent from the person's own words and ask only if unknown.
-Do not ask for an email. Supply `--for` only when the person names an account.
+Do not ask for an email; the person chooses the account in the browser.
 Pass `--relay-url <origin>` if a
 relay was selected.
 
@@ -331,7 +331,25 @@ host has no interactive question tool, explain and pause the dependent action.
 
 A changed document or supporting-file set for the same topic is a revision
 of the same share. A new question or main file is a different topic. Ask if
-unclear. Resolve a revision request from `result.resolution.reason` and
+unclear. Before editing the next version, read the current version's
+comments and decision once.
+
+```sh
+subspace-relay-client feedback <share-url>
+```
+
+Before using the feedback, compare its `briefing-id` with the accepted
+Briefing id of the source you're revising. If they differ, another device
+may have revised the share. Stop without editing or publishing and ask
+the person how to recover.
+
+If the ids match, use the comments and decision together with what the
+person said in chat. Never replace a version while the person may still
+be commenting on it. If they asked for changes in chat and no decision
+has arrived, ask whether they've finished commenting on this version
+before you publish.
+
+Resolve a revision request from `result.resolution.reason` and
 `includes` using `result.annotations` or `included`. Use the comment's
 `body`, its `selectors[].exact`, `prefix` and `suffix` where present, and
 its `target` (`artifact:primary` or `artifact:attachment:<name>`) to locate
@@ -370,8 +388,18 @@ uses a portable Briefing snapshot on fetch and revise. Fetch to a new path,
 only as explicit recovery. Never silently rebase or wait on unread material.
 
 A revision exit 0 returns the same share and a new accepted Briefing id
-and version. Relay the share block. Use that accepted id for the next
-decision preview and wait.
+and version. Relay the share block. After every accepted revision, even
+if you won’t wait, show the person every item marked `new-comment` or
+`new-decision` under `after-acceptance:`, regardless of the version label
+(including `v?`). If stderr shows any `feedback unavailable` warning or
+the `after-acceptance:` block is missing, tell the person you couldn’t
+check for new feedback on the replaced version. Quote any warnings.
+If only the `before-upload` read failed, show every item under
+`after-acceptance:` as possibly new. Only if both reads succeeded and
+nothing is marked, say the reads showed nothing new and note that a
+comment can be listed late.
+
+Use the new accepted id for the next decision preview and wait.
 Exit 5 reports stale base and latest version:
 preserve the edit and offer explicit recovery. For `status:
 accepted-receipt-not-saved` on exit 1, preserve the operation and retry
