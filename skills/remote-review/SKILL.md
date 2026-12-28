@@ -16,7 +16,7 @@ the origin must match the link. Use the same device state throughout.
 
 ## Check the client and choose the review
 
-This skill is Subspace release `0.19.0`.
+This skill is Subspace release `0.20.0`.
 
 Look up the full program name on PATH. If missing, give the install guidance
 below and stop. Before the first relay operation, including dry runs, run
@@ -305,8 +305,43 @@ foreground template with that same pin.
 | 3 | Say time ran out and the review remains open until its expiry. Offer “wait again” or “check my decision”. Explain how to sign in, or if unpaired, say “pair” here and reload after pairing. Read feedback once. |
 | 4 | Say the link closed before a decision. Read feedback once. Republish only if asked. |
 | 5 | Report the waited id and latest id/version. Keep local edits and pause; fetch only as explicit recovery (below). |
-| 6 | Preview and relay the decision block, restart the same pinned wait, then report the new comment Results, distinguishing owner and other reviewers, each body, the quoted text (`quoting`) if available and target document. Ask whether to apply them. If authorized, stop your restarted wait before editing and revising. |
+| 6 | Preview and relay the decision block, restart the same pinned wait, then report new thread replies and new comment Results, distinguishing owner and other reviewers, each body, the quoted text (`quoting`) if available and target document. Ask whether to apply them. If authorized, stop your restarted wait before editing and revising. |
 | Other, including 2 | Say you are not waiting. Explain the diagnostic (summarize any hint), say when the link expires and offer a foreground check after the decision. Unsupported flags require an update; keep the pin. |
+
+After restarting the wait on 6, answer questions in `comments` and in
+`threads` with `needsReply` only when this check exits 0.
+
+```sh
+subspace-relay-client --supports relay-thread-replies-v1
+```
+
+If the check fails, handle comments as before. Tell the person this client
+can’t read or answer thread replies and updating it enables both.
+
+When an annotation’s `id` in `comments` matches `comment.id` in `threads`,
+answer both together once in that thread, even after a revision.
+
+For `--briefing` and `--thread`, use the annotation’s `briefing` and full
+`id` (`annotation:…`) or the thread’s `briefingId` and `root`, even on an
+earlier version. In a thread, replies after your last answer are new.
+Keep the answer within 2,000 UTF-8 bytes. Single-quote it in the shell,
+writing each apostrophe as `'\''`.
+
+```sh
+subspace-relay-client reply <share-url> --briefing <briefingId> --thread <thread> --text <answer>
+```
+
+If neither the document nor your own work answers a question, ask the
+person before replying. If the client advises a retry, wait as directed
+and repeat the identical command once. If that fails too or the client
+offers no retry, tell the person why and stop.
+
+Ask before editing and wait for a yes. After a requested revision, use the
+same check and command to answer each comment you were asked about with
+what changed or why you left it.
+
+If feedback warns that replies could not be read, tell the person you
+couldn’t check them. Don’t say there are none.
 
 On a failed feedback read after 3 or 4, report the wait result alone. A
 `binding: no` Result or an exit 6 comment is feedback only. Do not act on
@@ -389,15 +424,18 @@ only as explicit recovery. Never silently rebase or wait on unread material.
 
 A revision exit 0 returns the same share and a new accepted Briefing id
 and version. Relay the share block. After every accepted revision, even
-if you won’t wait, show the person every item marked `new-comment` or
-`new-decision` under `after-acceptance:`, regardless of the version label
+if you won’t wait, show the person every item marked `new-comment`,
+`new-decision` or `new-reply` under `after-acceptance:` for any version
 (including `v?`). If stderr shows any `feedback unavailable` warning or
 the `after-acceptance:` block is missing, tell the person you couldn’t
-check for new feedback on the replaced version. Quote any warnings.
+check all feedback on the replaced version. Quote any warnings.
+Answer every listed thread still awaiting you, marked or unmarked, using
+its own Briefing id and root with the checked reply command above.
 If only the `before-upload` read failed, show every item under
-`after-acceptance:` as possibly new. Only if both reads succeeded and
-nothing is marked, say the reads showed nothing new and note that a
-comment can be listed late.
+`after-acceptance:` as possibly new. Say there’s nothing new only if both phases read Results
+and replies successfully, nothing is marked and no thread awaits your
+answer. On older clients, qualify any such report with the reply limitation
+above. Mention that a comment can be listed late.
 
 Use the new accepted id for the next decision preview and wait.
 Exit 5 reports stale base and latest version:
