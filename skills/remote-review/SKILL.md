@@ -5,7 +5,7 @@ description: Share a Markdown file or a review with supporting files on Spacedoc
 
 # Spacedock Review
 
-This skill is Subspace release `0.21.0`.
+This skill is Subspace release `0.21.1`.
 
 Use Spacedock Review's `rr`. Check `rr --version` and `rr --help` first. If missing,
 outdated or another program, give the [install instructions](https://github.com/spacedock-dev/subspace#install-and-try-it)
