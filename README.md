@@ -19,14 +19,13 @@ brew install spacedock-dev/tap/subspace-beta
 
 ### Linux, or macOS without Homebrew
 
-Install the prebuilt binary directly. The installer resolves the latest
+Install the prebuilt programs directly. The installer resolves the latest
 release through the canonical latest-release URL
 `http://spacedock.md/latest-release/subspace`, verifies the release's
-checksum before anything is placed, and installs the `subspace-tui` and
-`subspace-relay-client` binaries into `~/.local/bin` under their own names,
-each with its short command name — `sr` and `rr` — alongside it, unless that
-short name is already taken by something else, in which case the installer
-says so on stderr and carries on:
+checksum, and installs three programs in `~/.local/bin`. Use `subspace-tui`
+(or `sr`) for terminal reviews and `rr` for agent reviews. The previous
+client remains available as `subspace-relay-client`. The installer replaces
+its old `rr` link and warns if another program already occupies that name.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/spacedock-dev/subspace/main/install.sh | sh
@@ -118,7 +117,7 @@ plain fenced code.
 
 ## License
 
-The Subspace skills are released under Apache 2.0. The `subspace-tui` and
+The Subspace skills are released under Apache 2.0. The `subspace-tui`, `rr`, and
 `subspace-relay-client` tools are not currently open source. The permissions
 and attributions for external code linked into them are published in
 [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).

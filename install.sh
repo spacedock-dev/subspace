@@ -26,7 +26,7 @@
 #   * Replaces a link name only when it already holds a symlink to the binary
 #     being installed. A link name held by anything this installer did not
 #     create — a symlink to a different target, a directory, or a plain file —
-#     is left alone, named on stderr, and does not fail the install: both
+#     is left alone, named on stderr, and does not fail the install: other
 #     binaries still land and the summary names every alias that was skipped.
 #
 # SUBSPACE_PRINT_TARGET=1 runs the detection + URL-construction path and prints
@@ -192,12 +192,30 @@ main() {
 	while read -r name links; do
 		[ -n "$name" ] || continue
 		[ -f "$tmp/$name" ] || die "tarball inventory names $name but the archive has no such binary"
+		# rr used to be our symlink. Protect other programs with the same
+		# name (including Mozilla rr) without executing an unknown file.
+		if [ "$name" = rr ]; then
+			dest="$INSTALL_DIR/rr"
+			receipt="$INSTALL_DIR/.subspace-rr.sha256"
+			if [ -L "$dest" ] && [ "$(readlink "$dest")" = subspace-relay-client ]; then
+				rm -f "$dest"
+			elif [ ! -L "$dest" ] && [ -f "$dest" ] && [ -s "$receipt" ] &&
+				[ "$(sha256_of "$dest")" = "$(cat "$receipt")" ]; then
+				: # Unmodified copy from a previous install.
+			elif [ -e "$dest" ] || [ -L "$dest" ]; then
+				err "$dest is occupied, leaving it unchanged and skipping rr"
+				continue
+			fi
+		fi
 		install -m 0755 "$tmp/$name" "$INSTALL_DIR/$name" 2>/dev/null \
 			|| { cp "$tmp/$name" "$INSTALL_DIR/$name" && chmod 0755 "$INSTALL_DIR/$name"; }
+		if [ "$name" = rr ]; then
+			sha256_of "$tmp/rr" > "$tmp/rr.sha256"
+			mv -f "$tmp/rr.sha256" "$receipt"
+		fi
 		installed="$installed $name"
 		for link in $links; do
-			# `rr` is also Mozilla's record-and-replay debugger, so a link name
-			# can hold a program this installer must not remove. An occupied
+			# A link name can hold another program. An occupied
 			# alias is a skipped convenience, not a failed install: warn, leave
 			# the occupant untouched, and keep going.
 			if [ -L "$INSTALL_DIR/$link" ]; then
